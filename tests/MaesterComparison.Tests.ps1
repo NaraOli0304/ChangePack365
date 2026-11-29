@@ -4,7 +4,7 @@ BeforeAll {
 
 Describe 'Maester regression comparison' {
     BeforeEach {
-        $case = New-CP365Case -CaseId 'MAESTER-TEST' -Title 'Maester comparison' `
+        $case = New-CP365Case -CaseId "MAESTER-$([guid]::NewGuid().ToString('N'))" -Title 'Maester comparison' `
             -TenantId '11111111-2222-4333-8444-555555555555' `
             -TenantDisplayName 'Contoso Lab' -Account 'operator@contoso.example' `
             -RootPath $TestDrive
