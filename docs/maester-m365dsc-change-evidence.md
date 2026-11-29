@@ -106,6 +106,16 @@ Before authenticating, use `Get-M365DSCCompiledPermissionList -ResourceNameList 
 
 Stop the DSC attempt and keep the targeted Graph snapshot and Maester comparison as separate evidence. Mark DSC as **not collected** and state that limitation in the case decision; do not claim that a DSC comparison passed. In a lab feasibility test, both device-code and interactive Graph sign-ins were blocked before the export began, so no DSC configuration file was produced. An interactive sign-in run from a headless remote process can also fail because Windows Web Account Manager requires a window handle; this is a local execution limitation, not evidence of tenant access.
 
+Record a failed optional DSC collection explicitly in the case ledger before generating summaries. Use a generic reason without user or tenant identifiers. A missing DSC file alone does not prove that collection was attempted; this command records only the operator's stated limitation. The markdown and HTML summaries show the source and phase as **not collected** and use `INCOMPLETE` when there are no forbidden or unexpected policy deltas. `STOP` and `REVIEW` still take precedence for observed deltas.
+
+```powershell
+Add-CP365CollectionLimitation -CasePath $case.Path `
+  -Source Microsoft365DSC -Phase before `
+  -Reason 'AADSTS530035 during lab sign-in; no DSC export produced'
+New-CP365StakeholderSummary -CasePath $case.Path
+Export-CP365HtmlReport -CasePath $case.Path
+```
+
 References: [Microsoft Entra sign-in error codes](https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes), [AADConditionalAccessPolicy read permissions](https://microsoft365dsc.com/resources/azure-ad/AADConditionalAccessPolicy/), and [Graph PowerShell authentication](https://learn.microsoft.com/en-us/powershell/microsoftgraph/authentication-commands).
 
 

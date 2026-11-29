@@ -18,17 +18,19 @@ function New-CP365StakeholderSummary {
         Unexpected = @($changes | Where-Object classification -eq 'Unexpected').Count
         Forbidden  = @($changes | Where-Object classification -eq 'Forbidden').Count
     }
-    $decision = if ($counts.Forbidden -gt 0) { 'STOP' } elseif ($counts.Unexpected -gt 0) { 'REVIEW' } else { 'ALIGNED' }
+    $limitations = @(Get-CP365CollectionLimitations -CasePath $context.Root)
+    $decision = if ($counts.Forbidden -gt 0) { 'STOP' } elseif ($counts.Unexpected -gt 0) { 'REVIEW' } elseif ($limitations.Count) { 'INCOMPLETE' } else { 'ALIGNED' }
 
     $copy = @{
-        'en' = @{ Heading = 'Change evidence summary'; Target = 'Target'; Result = 'Evidence result'; Total = 'Total deltas'; Expected = 'Expected'; Unexpected = 'Unexpected'; Forbidden = 'Forbidden'; Note = 'This summary is generated from structured evidence. It does not infer business impact.' }
-        'pt-BR' = @{ Heading = 'Resumo de evidências da mudança'; Target = 'Destino'; Result = 'Resultado das evidências'; Total = 'Total de diferenças'; Expected = 'Esperadas'; Unexpected = 'Inesperadas'; Forbidden = 'Proibidas'; Note = 'Este resumo é gerado a partir de evidências estruturadas. Ele não presume impacto no negócio.' }
-        'es' = @{ Heading = 'Resumen de evidencias del cambio'; Target = 'Destino'; Result = 'Resultado de las evidencias'; Total = 'Diferencias totales'; Expected = 'Esperadas'; Unexpected = 'Inesperadas'; Forbidden = 'Prohibidas'; Note = 'Este resumen se genera a partir de evidencias estructuradas. No infiere impacto en el negocio.' }
+        'en' = @{ Heading = 'Change evidence summary'; Target = 'Target'; Result = 'Evidence result'; Total = 'Total deltas'; Expected = 'Expected'; Unexpected = 'Unexpected'; Forbidden = 'Forbidden'; Limitations = 'Not collected'; Note = 'This summary is generated from structured evidence. It does not infer business impact.' }
+        'pt-BR' = @{ Heading = 'Resumo de evidências da mudança'; Target = 'Destino'; Result = 'Resultado das evidências'; Total = 'Total de diferenças'; Expected = 'Esperadas'; Unexpected = 'Inesperadas'; Forbidden = 'Proibidas'; Limitations = 'Não coletado'; Note = 'Este resumo é gerado a partir de evidências estruturadas. Ele não presume impacto no negócio.' }
+        'es' = @{ Heading = 'Resumen de evidencias del cambio'; Target = 'Destino'; Result = 'Resultado de las evidencias'; Total = 'Diferencias totales'; Expected = 'Esperadas'; Unexpected = 'Inesperadas'; Forbidden = 'Prohibidas'; Limitations = 'No recopilado'; Note = 'Este resumen se genera a partir de evidencias estructuradas. No infiere impacto en el negocio.' }
     }
 
     $outputs = foreach ($culture in $Language) {
         $text = $copy[$culture]
-        $markdown = @(
+        $limitationLines = @($limitations | ForEach-Object { "- $($text.Limitations): $($_.source) ($($_.phase)) — $($_.reason)" })
+        $markdown = (@(
             "# $($text.Heading)",
             '',
             "- Case: $($context.Contract.caseId) — $($context.Contract.title)",
@@ -37,10 +39,11 @@ function New-CP365StakeholderSummary {
             "- $($text.Total): $($counts.Total)",
             "- $($text.Expected): $($counts.Expected)",
             "- $($text.Unexpected): $($counts.Unexpected)",
-            "- $($text.Forbidden): $($counts.Forbidden)",
+            "- $($text.Forbidden): $($counts.Forbidden)"
+        ) + $limitationLines + @(
             '',
             "> $($text.Note)"
-        ) -join [Environment]::NewLine
+        )) -join [Environment]::NewLine
         $path = Join-Path $context.Root "public/summary-$culture.md"
         $markdown | Set-Content -LiteralPath $path -Encoding utf8
         [pscustomobject]@{ Language = $culture; Path = $path; Decision = $decision }
@@ -50,6 +53,7 @@ function New-CP365StakeholderSummary {
         languages = @($Language)
         decision = $decision
         counts = $counts
+        collectionLimitations = $limitations.Count
         sourceHash = Get-CP365Hash -Path $diffFile.FullName
     } | Out-Null
     $outputs
