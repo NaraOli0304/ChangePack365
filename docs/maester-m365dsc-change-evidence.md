@@ -89,6 +89,17 @@ Test-CP365CasePackage -PackagePath $internal.FullName
 
 Attach the after Maester and DSC files with `Add-CP365Evidence -Phase after` before the final ledger check and internal export. Compare the same Maester test IDs and statuses, not only the aggregate counts. Existing failures that remain unchanged are baseline findings, not regressions from the change. Treat skipped tests and errors as incomplete evidence; for example, a licensing insight endpoint returning no data is not proof of a licensing violation. If a DSC component is missing, record that limitation too. Review both the JSON delta and Maester outcome; a clean policy diff and a passing test suite answer different questions.
 
+After attaching both Maester JSON reports, compare them inside the case:
+
+```powershell
+$regression = Compare-CP365MaesterResults -CasePath $case.Path `
+  -BeforePath '<private-workdir>/maester-before/<result>.json' `
+  -AfterPath '<private-workdir>/maester-after/<result>.json'
+$regression.Summary
+```
+
+The comparison rejects a different tenant, account, Maester version, or set of test IDs. It classifies a `Passed` to `Failed` transition as a regression and a `Failed` to `Passed` transition as an improvement. A transition from an evaluated result to `Error`, `Skipped`, or `NotRun` is loss of coverage. Unchanged failures remain visible as baseline findings. The result stores only test IDs, statuses, hashes, and the case fingerprint in `diff/`; raw Maester reports remain internal. `Complete` is false if any selected test is skipped, errored, or becomes not run.
+
 ## Sharing boundary
 
 `Add-CP365Evidence` hashes and copies files, but it does not verify which tenant produced a third-party report. `Export-CP365Case -Public` applies limited text substitutions and cannot guarantee safe redaction of arbitrary Maester HTML/JSON or DSC PowerShell. Keep these raw reports in the **internal** case bundle. Do not publish or email an automatic public bundle containing them without a separate file-by-file privacy review.
