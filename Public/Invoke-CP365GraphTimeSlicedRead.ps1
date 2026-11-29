@@ -90,6 +90,17 @@ function Invoke-CP365GraphTimeSlicedRead {
     function Get-CP365HttpStatusFromError {
         param([Parameter(Mandatory)]$ErrorRecord)
 
+        $response = $ErrorRecord.Exception.PSObject.Properties['Response']
+        if ($null -ne $response -and $null -ne $response.Value) {
+            $statusProperty = $response.Value.PSObject.Properties['StatusCode']
+            if ($null -ne $statusProperty -and $null -ne $statusProperty.Value) {
+                $status = $statusProperty.Value -as [int]
+                if ($status -ge 100 -and $status -le 599) {
+                    return $status
+                }
+            }
+        }
+
         $message = [string]$ErrorRecord.Exception.Message
         if ($message -match 'HTTP/[^ ]+\s+(\d{3})') {
             return [int]$Matches[1]
