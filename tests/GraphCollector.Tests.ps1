@@ -366,31 +366,41 @@ Describe 'Invoke-CP365GraphTimeSlicedRead' {
         }
     }
 
-    It 'does not retry a permanent Graph error' {
+    It 'records a structured HTTP 403 without retrying or writing a checkpoint' {
         InModuleScope ChangePack365 {
             $script:permanentErrorCalls = 0
             function Invoke-MgGraphRequest {
                 param($Method, $Uri, $ErrorAction)
                 $script:permanentErrorCalls++
-                throw 'HTTP/1.1 403 Forbidden.'
+                $response = [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::Forbidden)
+                throw [Microsoft.PowerShell.Commands.HttpResponseException]::new(
+                    'Response status code does not indicate success: 403 (Forbidden).',
+                    $response
+                )
             }
 
             Mock Get-Command { @{ Name = 'Invoke-MgGraphRequest' } } -ParameterFilter { $Name -eq 'Invoke-MgGraphRequest' }
             Mock Start-Sleep {}
 
+            $outputDirectory = Join-Path $TestDrive 'permanent-error'
             {
                 Invoke-CP365GraphTimeSlicedRead `
                     -BaseUri 'https://graph.microsoft.com/v1.0/auditLogs/signIns' `
                     -StartUtc ([datetime]'2026-01-01T00:00:00Z') `
                     -EndUtc ([datetime]'2026-01-01T00:15:00Z') `
                     -DateProperty 'createdDateTime' `
-                    -OutputDirectory (Join-Path $TestDrive 'permanent-error') `
+                    -OutputDirectory $outputDirectory `
                     -InitialWindowMinutes 15 `
                     -MaxTransientAttempts 4
-            } | Should -Throw
+            } | Should -Throw '*403*'
 
             $script:permanentErrorCalls | Should -Be 1
             Should -Invoke Start-Sleep -Times 0 -Exactly
+            $manifestPath = (Get-ChildItem -LiteralPath $outputDirectory -Filter 'collection-manifest_*.json').FullName
+            $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+            $manifest.complete | Should -BeFalse
+            $manifest.slices[0].httpStatus | Should -Be 403
+            @(Get-ChildItem -LiteralPath $outputDirectory -Filter '*.jsonl').Count | Should -Be 0
         }
     }
 
