@@ -155,6 +155,10 @@ Use the resulting before/after JSON with `Compare-CP365Snapshot`. Intended assig
 
 For a change record, explicit value checks, rollback evidence, and verified internal export, follow the [planned Intune change runbook](docs/intune-change-evidence-runbook.md). Its lab example preserves the experimental MVP boundary.
 
+## Intune Android Enterprise compliance snapshots
+
+`Save-CP365IntuneAndroidCompliancePolicySnapshot` captures one corporate Android Enterprise compliance policy and its declared assignments for a before/after comparison. See the [Android compliance snapshot guide](docs/graph-intune-android-compliance-policy.md).
+
 ## Graph collection manifest
 
 In the manifest, `slices[].requestCount` counts the collector's calls to `Invoke-MgGraphRequest` for each slice, including pagination and retries initiated by the collector. When a run reuses a completed checkpoint, its slice keeps the count from the original collection.
