@@ -100,6 +100,15 @@ $regression.Summary
 
 The comparison rejects a different tenant, account, Maester version, or set of test IDs. It classifies a `Passed` to `Failed` transition as a regression and a `Failed` to `Passed` transition as an improvement. A transition from an evaluated result to `Error`, `Skipped`, or `NotRun` is loss of coverage. Unchanged failures remain visible as baseline findings. The result stores only test IDs, statuses, hashes, and the case fingerprint in `diff/`; raw Maester reports remain internal. `Complete` is false if any selected test is skipped, errored, or becomes not run.
 
+## When Security Defaults blocks a lab export
+
+Before authenticating, use `Get-M365DSCCompiledPermissionList -ResourceNameList @('AADConditionalAccessPolicy') -PermissionType Delegated -AccessType Read` against the **installed** module to record its required scopes. An optional export must not drive a change to tenant protection. If the Microsoft Graph Command Line Tools sign-in fails with `AADSTS530035`, Microsoft identifies it as `BlockedBySecurityDefaults`. Record the error code, app, time, and attempted flow in the private case notes. Do not disable Security Defaults or grant broader permissions just to produce a DSC file.
+
+Stop the DSC attempt and keep the targeted Graph snapshot and Maester comparison as separate evidence. Mark DSC as **not collected** and state that limitation in the case decision; do not claim that a DSC comparison passed. In a lab feasibility test, both device-code and interactive Graph sign-ins were blocked before the export began, so no DSC configuration file was produced. An interactive sign-in run from a headless remote process can also fail because Windows Web Account Manager requires a window handle; this is a local execution limitation, not evidence of tenant access.
+
+References: [Microsoft Entra sign-in error codes](https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes), [AADConditionalAccessPolicy read permissions](https://microsoft365dsc.com/resources/azure-ad/AADConditionalAccessPolicy/), and [Graph PowerShell authentication](https://learn.microsoft.com/en-us/powershell/microsoftgraph/authentication-commands).
+
+
 ## Sharing boundary
 
 `Add-CP365Evidence` hashes and copies files, but it does not verify which tenant produced a third-party report. `Export-CP365Case -Public` applies limited text substitutions and cannot guarantee safe redaction of arbitrary Maester HTML/JSON or DSC PowerShell. Keep these raw reports in the **internal** case bundle. Do not publish or email an automatic public bundle containing them without a separate file-by-file privacy review.
