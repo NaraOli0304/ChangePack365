@@ -27,8 +27,11 @@ $case = New-CP365Case `
   -Account 'operator@contoso.example' `
   -Workload EntraID `
   -Mode ReadOnly `
-  -ExpectedChange @(@{ path = '$.policies[0].state'; operation = 'Modified' }) `
-  -ForbiddenChange @(@{ path = '$.policies[0].conditions.*'; operation = 'Modified' })
+  -ExpectedChange @(`
+    @{ path = '$.policies[0].state'; operation = 'Modified' }, `
+    @{ path = '$.policies[0].modifiedDateTime'; operation = 'Modified' } `
+  ) `
+  -ForbiddenChange @(@{ path = '$.policies[0].conditions.*' })
 
 Connect-MgGraph -Scopes 'Policy.Read.All' -UseDeviceAuthentication
 Get-MgContext
@@ -36,7 +39,7 @@ $before = Save-CP365ConditionalAccessSnapshot `
   -CasePath $case.Path -Phase before -PolicyId '<lab-policy-guid>'
 ```
 
-Declare paths and operations from the **actual adapter JSON structure** before a real change. A single-policy snapshot has a `policies` array; its first policy's state is `$.policies[0].state` in the current comparator. The above contract values are only an illustration, not a recommended production policy contract. Capture the intended scope and rollback in the ticket.
+Declare paths and operations from the **actual adapter JSON structure** before a real change. A single-policy snapshot has a `policies` array; its first policy's state is `$.policies[0].state` in the current comparator. Microsoft Graph can also change `modifiedDateTime` when the policy is updated. Declare that metadata change in advance if it is expected; if the field is absent in the baseline, the operation may be `Added` rather than `Modified`. Keep an undeclared timestamp delta classified as unexpected, and do not edit the contract after collection to make a result look clean. The forbidden rule above covers added, removed, or modified condition paths. The contract values are an illustration, not a recommended production policy contract. Capture the intended scope and rollback in the ticket.
 
 For Maester 2.x, use the installed test folder from the existing pilot. Verify the command and module version in the operator session, then run the same selection on both sides. Output is stored outside Git and inside the case after provenance review.
 
@@ -84,7 +87,7 @@ $internal = Export-CP365Case -CasePath $case.Path
 Test-CP365CasePackage -PackagePath $internal.FullName
 ```
 
-Attach the after Maester and DSC files with `Add-CP365Evidence -Phase after` before the final ledger check and internal export. If any test is skipped, fails to connect, or a DSC component is missing, record the limitation as incomplete evidence. Review both the JSON delta and Maester outcome; a clean policy diff and a passing test suite answer different questions.
+Attach the after Maester and DSC files with `Add-CP365Evidence -Phase after` before the final ledger check and internal export. Compare the same Maester test IDs and statuses, not only the aggregate counts. Existing failures that remain unchanged are baseline findings, not regressions from the change. Treat skipped tests and errors as incomplete evidence; for example, a licensing insight endpoint returning no data is not proof of a licensing violation. If a DSC component is missing, record that limitation too. Review both the JSON delta and Maester outcome; a clean policy diff and a passing test suite answer different questions.
 
 ## Sharing boundary
 
