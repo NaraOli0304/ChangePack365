@@ -15,6 +15,7 @@
         'Add-CP365GraphEvidenceRecord',
         'Compare-CP365Snapshot',
         'Compare-CP365MaesterResults',
+        'Test-CP365SamlMetadata',
         'New-CP365StakeholderSummary',
         'Export-CP365HtmlReport',
         'Save-CP365ConditionalAccessSnapshot',

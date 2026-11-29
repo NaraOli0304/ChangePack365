@@ -167,6 +167,10 @@ The Graph PowerShell SDK can retry an HTTP request within a single call. In a sy
 
 [Graph PowerShell retry settings](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/set-mgrequestcontext)
 
+## SAML metadata checks
+
+Use [the offline SAML metadata guide](docs/saml-metadata.md) to compare the service provider's Entity ID and ACS with approved values and check whether the identity provider publishes the expected signing certificate.
+
 ## Safety model
 
 The default mode is `ReadOnly`. `ControlledWrite` does not perform a Microsoft 365 change by itself; it only unlocks the surrounding evidence session after:
