@@ -18,6 +18,7 @@
         'Export-CP365HtmlReport',
         'Save-CP365ConditionalAccessSnapshot',
         'Save-CP365IntuneUpdatePolicySnapshot',
+        'Save-CP365IntuneAndroidCompliancePolicySnapshot',
         'Invoke-CP365GraphTimeSlicedRead',
         'New-CP365GraphEvidenceRecord',
         'Test-CP365Ledger',
