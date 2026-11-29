@@ -155,6 +155,14 @@ Use the resulting before/after JSON with `Compare-CP365Snapshot`. Intended assig
 
 For a change record, explicit value checks, rollback evidence, and verified internal export, follow the [planned Intune change runbook](docs/intune-change-evidence-runbook.md). Its lab example preserves the experimental MVP boundary.
 
+## Graph collection manifest
+
+In the manifest, `slices[].requestCount` counts the collector's calls to `Invoke-MgGraphRequest` for each slice, including pagination and retries initiated by the collector. When a run reuses a completed checkpoint, its slice keeps the count from the original collection.
+
+The Graph PowerShell SDK can retry an HTTP request within a single call. In a synthetic Dev Proxy test with SDK 2.39.0, the proxy returned `429` with `Retry-After: 5`, then `200`. The manifest showed `requestCount: 1` with SDK retries enabled and `requestCount: 2` with SDK retries disabled. Use HTTP telemetry to count requests sent over the network.
+
+[Graph PowerShell retry settings](https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.authentication/set-mgrequestcontext)
+
 ## Safety model
 
 The default mode is `ReadOnly`. `ControlledWrite` does not perform a Microsoft 365 change by itself; it only unlocks the surrounding evidence session after:
