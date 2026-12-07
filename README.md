@@ -58,6 +58,28 @@ DEMO-001/
     └── DEMO-001-public.zip
 ```
 
+### Verify the demo bundle
+
+Run this in PowerShell from the repository root. It verifies the fictional internal bundle, adds an unexpected file to a copy, then verifies the copy.
+
+```powershell
+$demo = ./examples/demo.ps1
+$original = Test-CP365CasePackage -PackagePath $demo.InternalBundle
+
+$altered = Join-Path (Split-Path -Parent $demo.InternalBundle) 'demo-altered.zip'
+Copy-Item -LiteralPath $demo.InternalBundle -Destination $altered
+$zip = [IO.Compression.ZipFile]::Open($altered, [IO.Compression.ZipArchiveMode]::Update)
+try {
+    $null = $zip.CreateEntry('unexpected-demo.txt')
+} finally {
+    $zip.Dispose()
+}
+
+$modified = Test-CP365CasePackage -PackagePath $altered
+$original.Status # Valid
+$modified.Status # Invalid
+```
+
 ## Core workflow
 
 ```powershell
